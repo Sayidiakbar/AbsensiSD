@@ -8,9 +8,20 @@ class Auth_model extends CI_Model {
         $this->db->where('email', $email);
         $user = $this->db->get('users')->row();
 
-        // Cek password menggunakan md5() karena data di database dienkripsi md5
-        if ($user && $user->password === md5($password)) {
-            return $user;
+        if ($user) {
+            // 1. Cek password menggunakan password_verify() (Bcrypt)
+            if (password_verify($password, $user->password)) {
+                return $user;
+            }
+
+            // 2. Fallback untuk password lama yang masih menggunakan md5()
+            if ($user->password === md5($password)) {
+                // Upgrade otomatis password lama ke password_hash (bcrypt)
+                $new_hash = password_hash($password, PASSWORD_DEFAULT);
+                $this->db->where('id', $user->id);
+                $this->db->update('users', ['password' => $new_hash]);
+                return $user;
+            }
         }
 
         return false;

@@ -40,59 +40,13 @@ class Admin_model extends CI_Model {
 
     public function getById($id)
     {
-        return $this->db->get_where('admin', ['id_admin' => $id])->row();
+        return $this->db->get_where('users', ['id' => $id, 'role' => 'admin'])->row();
     }
 
     public function update($id, $data)
     {
-        $this->db->where('id_admin', $id);
-        return $this->db->update('admin', $data);
-    }
-
-    // =====================
-    // 🧍‍♂️ DATA INDIVIDU
-    // =====================
-    public function getIndividuByMonthYear($bulan, $tahun)
-    {
-        $this->db->select('kunjungan.id_kunjungan, kunjungan.nama, kunjungan.no_telp, destinasi.nama_destinasi, kunjungan.created_at');
-        $this->db->from('kunjungan');
-        $this->db->join('destinasi', 'destinasi.id_destinasi = kunjungan.id_destinasi', 'left');
-        $this->db->where('MONTH(kunjungan.created_at)', $bulan);
-        $this->db->where('YEAR(kunjungan.created_at)', $tahun);
-        $query = $this->db->get();
-        return $query->result();
-    }
-
-    public function getIndividuByYear($tahun)
-    {
-        $this->db->select('kunjungan.id_kunjungan, kunjungan.nama, kunjungan.no_telp, destinasi.nama_destinasi, kunjungan.created_at');
-        $this->db->from('kunjungan');
-        $this->db->join('destinasi', 'destinasi.id_destinasi = kunjungan.id_destinasi', 'left');
-        $this->db->where('YEAR(kunjungan.created_at)', $tahun);
-        $query = $this->db->get();
-        return $query->result();
-    }
-
-    // =====================
-    // 👥 DATA KELOMPOK
-    // =====================
-   public function getKelompokByMonthYear($bulan, $tahun)
-    {
-        $this->db->select('kunjungan_kelompok.id_kelompok,kunjungan_kelompok.nama, kunjungan_kelompok.nama_kelompok, kunjungan_kelompok.jumlah_peserta, destinasi.nama_destinasi, kunjungan_kelompok.created_at');
-        $this->db->from('kunjungan_kelompok');
-        $this->db->join('destinasi', 'destinasi.id_destinasi = kunjungan_kelompok.id_destinasi', 'left');
-        $this->db->where('MONTH(kunjungan_kelompok.created_at)', $bulan);
-        $this->db->where('YEAR(kunjungan_kelompok.created_at)', $tahun);
-        return $this->db->get()->result();
-    }
-
-    public function getKelompokByYear($tahun)
-    {
-        $this->db->select('kunjungan_kelompok.id_kelompok,kunjungan_kelompok.nama, kunjungan_kelompok.nama_kelompok, kunjungan_kelompok.jumlah_peserta, destinasi.nama_destinasi, kunjungan_kelompok.created_at');
-        $this->db->from('kunjungan_kelompok');
-        $this->db->join('destinasi', 'destinasi.id_destinasi = kunjungan_kelompok.id_destinasi', 'left');
-        $this->db->where('YEAR(kunjungan_kelompok.created_at)', $tahun);
-        return $this->db->get()->result();
+        $this->db->where('id', $id);
+        return $this->db->update('users', $data);
     }
 
     // =====================
@@ -205,22 +159,81 @@ class Admin_model extends CI_Model {
         return $this->db->get()->result();
     }
 
+    public function get_all_kelas_with_stats()
+    {
+        $this->db->select('kelas.*, COUNT(DISTINCT siswa.id) as total_siswa, COUNT(DISTINCT log_scan.id) as total_scan');
+        $this->db->from('kelas');
+        $this->db->join('siswa', 'siswa.id_kelas = kelas.id', 'left');
+        $this->db->join('log_scan', 'log_scan.id_siswa = siswa.id', 'left');
+        $this->db->group_by('kelas.id');
+        return $this->db->get()->result();
+    }
+
+    public function get_log_scan_by_kelas($id_kelas)
+    {
+        $this->db->select('log_scan.*, siswa.nama, siswa.nis, kelas.nama_kelas');
+        $this->db->from('log_scan');
+        $this->db->join('siswa', 'siswa.id = log_scan.id_siswa', 'left');
+        $this->db->join('kelas', 'kelas.id = siswa.id_kelas', 'left');
+        $this->db->where('siswa.id_kelas', $id_kelas);
+        $this->db->order_by('log_scan.waktu_scan', 'DESC');
+        return $this->db->get()->result();
+    }
+
+
+    // =====================
+    // 📚 DATA MATA PELAJARAN
+    // =====================
+    public function get_all_mapel()
+    {
+        return $this->db->get('mata_pelajaran')->result();
+    }
+
+    public function get_mapel_by_id($id)
+    {
+        return $this->db->get_where('mata_pelajaran', ['id' => $id])->row();
+    }
+
+    public function insert_mapel($data)
+    {
+        return $this->db->insert('mata_pelajaran', $data);
+    }
+
+    public function update_mapel($id, $data)
+    {
+        $this->db->where('id', $id);
+        return $this->db->update('mata_pelajaran', $data);
+    }
+
+    public function delete_mapel($id)
+    {
+        $this->db->where('id', $id);
+        return $this->db->delete('mata_pelajaran');
+    }
+
     // =====================
     // 📅 DATA JADWAL
     // =====================
     public function get_all_jadwal()
     {
-        $this->db->select('jadwal.*, users.name as nama_guru, kelas.nama_kelas');
+        $this->db->select('jadwal.*, users.name as nama_guru, kelas.nama_kelas, mata_pelajaran.nama_mapel, mata_pelajaran.kode_mapel');
         $this->db->from('jadwal');
         $this->db->join('users', 'users.id = jadwal.id_guru', 'left');
         $this->db->join('kelas', 'kelas.id = jadwal.id_kelas', 'left');
+        $this->db->join('mata_pelajaran', 'mata_pelajaran.id = jadwal.id_mapel', 'left');
         $this->db->order_by('FIELD(jadwal.hari, "Senin", "Selasa", "Rabu", "Kamis", "Jumat", "Sabtu")');
         return $this->db->get()->result();
     }
 
     public function get_jadwal_by_id($id)
     {
-        return $this->db->get_where('jadwal', ['id' => $id])->row();
+        $this->db->select('jadwal.*, users.name as nama_guru, kelas.nama_kelas, mata_pelajaran.nama_mapel, mata_pelajaran.kode_mapel');
+        $this->db->from('jadwal');
+        $this->db->join('users', 'users.id = jadwal.id_guru', 'left');
+        $this->db->join('kelas', 'kelas.id = jadwal.id_kelas', 'left');
+        $this->db->join('mata_pelajaran', 'mata_pelajaran.id = jadwal.id_mapel', 'left');
+        $this->db->where('jadwal.id', $id);
+        return $this->db->get()->row();
     }
 
     public function insert_jadwal($data)
@@ -238,5 +251,22 @@ class Admin_model extends CI_Model {
     {
         $this->db->where('id', $id);
         return $this->db->delete('jadwal');
+    }
+
+    public function get_recent_scans($limit = 5)
+    {
+        $this->db->select('log_scan.*, siswa.nama, siswa.nis, kelas.nama_kelas');
+        $this->db->from('log_scan');
+        $this->db->join('siswa', 'siswa.id = log_scan.id_siswa', 'left');
+        $this->db->join('kelas', 'kelas.id = siswa.id_kelas', 'left');
+        $this->db->order_by('log_scan.waktu_scan', 'DESC');
+        $this->db->limit($limit);
+        return $this->db->get()->result();
+    }
+
+    public function get_total_scans_today()
+    {
+        $this->db->where('DATE(waktu_scan)', date('Y-m-d'));
+        return $this->db->count_all_results('log_scan');
     }
 }

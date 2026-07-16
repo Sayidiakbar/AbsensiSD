@@ -4,16 +4,14 @@
             <div class="d-flex justify-content-between align-items-center">
                 <div>
                     <h3 class="text-primary"><i class="fas fa-list-check"></i> Input Absensi Kelas <?= $jadwal->nama_kelas; ?></h3>
-                    <p class="text-muted">Jadwal: <?= $jadwal->hari; ?>, <?= substr($jadwal->jam_mulai, 0, 5); ?> - <?= substr($jadwal->jam_selesai, 0, 5); ?></p>
+                    <p class="text-muted">Mata Pelajaran: <strong><?= $jadwal->nama_mapel ? $jadwal->nama_mapel . ' (' . $jadwal->kode_mapel . ')' : '-'; ?></strong> &bull; Jadwal: <?= $jadwal->hari; ?>, <?= substr($jadwal->jam_mulai, 0, 5); ?> - <?= substr($jadwal->jam_selesai, 0, 5); ?></p>
                 </div>
                 <a href="<?= site_url('guru/absensi'); ?>" class="btn btn-secondary"><i class="fas fa-arrow-left"></i> Kembali</a>
             </div>
         </div>
     </div>
 
-    <?php if($this->session->flashdata('success')): ?>
-        <div class="alert alert-success"><?= $this->session->flashdata('success'); ?></div>
-    <?php endif; ?>
+
 
     <div class="card shadow-sm border-0">
         <div class="card-body">

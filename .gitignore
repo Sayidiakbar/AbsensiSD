@@ -30,3 +30,12 @@ user_guide_src/cilexer/pycilexer.egg-info/*
 *.sublime-project
 /tests/tests/
 /tests/results/
+
+# Temporary files, sessions and generated QR codes
+application/sessions/*
+!application/sessions/index.html
+assets/qrcode_siswa/*
+!assets/qrcode_siswa/index.html
+curl_out.txt
+test_db.php
+database_migration.php

@@ -9,7 +9,6 @@ class Admin extends CI_Controller {
     public function __construct()
     {
         parent::__construct();
-        $this->load->model('Kunjungan_model');
         $this->load->model('Admin_model');
         $this->load->library('session');
         $this->load->library('form_validation');
@@ -34,284 +33,19 @@ class Admin extends CI_Controller {
         $data['total_guru'] = $this->db->where('role', 'guru')->count_all_results('users');
         $data['total_kelas'] = $this->db->count_all('kelas');
         $data['total_siswa'] = $this->db->count_all('siswa');
+        $data['total_scans_today'] = $this->Admin_model->get_total_scans_today();
+        $data['recent_scans'] = $this->Admin_model->get_recent_scans(5);
 
         $this->load->view('admin/dashboard', $data);
     }
 
 
 
-    // CRUD Individu
-    public function individu()
-    {
-        $bulan = $this->input->get('bulan');
-        $tahun = $this->input->get('tahun');
-
-        // Filter berdasarkan bulan & tahun
-        if ($bulan && $tahun) {
-            $data['individu'] = $this->Admin_model->getIndividuByMonthYear($bulan, $tahun);
-        } elseif ($tahun) {
-            $data['individu'] = $this->Admin_model->getIndividuByYear($tahun);
-        } else {
-            // Default: tampilkan semua tahun berjalan
-            $data['individu'] = $this->Admin_model->getIndividuByYear(date('Y'));
-        }
-
-        $this->load->view('admin/individu', $data);
-    }
-    public function delete_individu($id)
-    {
-        $this->cek_login();
-        $this->Kunjungan_model->deleteIndividu($id);
-        redirect('admin/individu');
-    }
-
-    // CRUD Kelompok
-    public function kelompok()
-    {
-        $bulan = $this->input->get('bulan');
-        $tahun = $this->input->get('tahun');
-
-        if ($bulan && $tahun) {
-            $data['kelompok'] = $this->Admin_model->getKelompokByMonthYear($bulan, $tahun);
-        } elseif ($tahun) {
-            $data['kelompok'] = $this->Admin_model->getKelompokByYear($tahun);
-        } else {
-            $data['kelompok'] = $this->Admin_model->getKelompokByYear(date('Y'));
-        }
-
-        $this->load->view('admin/kelompok', $data);
-    }
-
-    public function delete_kelompok($id)
-    {
-        $this->cek_login();
-        $this->Kunjungan_model->deleteKelompok($id);
-        redirect('admin/kelompok');
-    }
-
-   public function destinasi()
-{
-    $this->cek_login();
-    $this->load->library('QR_code/Ciqrcode'); // pastikan nama file: application/libraries/Ciqrcode.php
-
-    $data['destinasi'] = $this->Kunjungan_model->getAllDestinasi();
-
-    // Buat folder penyimpanan QR kalau belum ada
-    $qr_folder = FCPATH . 'assets/qrcode/';
-    if (!file_exists($qr_folder)) {
-        mkdir($qr_folder, 0777, true);
-    }
-
-    // Loop setiap destinasi
-    foreach ($data['destinasi'] as $d) {
-        $qr_image = 'qr_' . $d->id_destinasi . '.png';
-        $qr_path = $qr_folder . $qr_image;
-
-        // Generate QR jika belum ada
-        if (!file_exists($qr_path)) {
-            $params['data'] = site_url('kunjungan/' . $d->id_destinasi);
-            $params['savename'] = $qr_path;
-            $params['size'] = 6; // bisa ubah sesuai kebutuhan
-            $this->ciqrcode->generate($params);
-        }
-
-        $d->qr_image = base_url('assets/qrcode/' . $qr_image);
-    }
-
-    $this->load->view('admin/destinasi', $data);
-}
-
-
-public function export_destinasi()
-{
-    $this->cek_login();
-    $destinasi = $this->Kunjungan_model->getAllDestinasi();
-
-    header('Content-Type: text/csv');
-    header('Content-Disposition: attachment;filename="Data_Destinasi.csv"');
-
-    $output = fopen('php://output', 'w');
-    fputcsv($output, ['ID', 'Nama Destinasi', 'Lokasi']);
-
-    foreach($destinasi as $d) {
-        fputcsv($output, [$d->id_destinasi, $d->nama_destinasi, $d->lokasi]);
-    }
-
-    fclose($output);
-    exit;
-}
-
-public function edit_destinasi($id)
-{
-    $this->cek_login();
-    $data['destinasi'] = $this->db->get_where('destinasi', ['id_destinasi' => $id])->row();
-
-    if (!$data['destinasi']) {
-        show_404();
-    }
-
-    if ($this->input->post()) {
-        $updateData = [
-            'nama_destinasi' => $this->input->post('nama_destinasi'),
-            'lokasi' => $this->input->post('lokasi')
-        ];
-        $this->db->where('id_destinasi', $id)->update('destinasi', $updateData);
-        redirect('admin/destinasi');
-    }
-
-    $this->load->view('admin/edit_destinasi', $data);
-}
-
-public function delete_destinasi($id)
-{
-    $this->cek_login();
-    $this->db->where('id_destinasi', $id);
-    $this->db->delete('destinasi');
-    redirect('admin/destinasi');
-}
-
-public function add_destinasi()
-{
-    $this->cek_login(); // pastikan admin login
-
-    // Kalau form disubmit
-    if ($this->input->post()) {
-        $nama_destinasi = $this->input->post('nama_destinasi');
-        $lokasi = $this->input->post('lokasi');
-
-        // Validasi sederhana
-        if (empty($nama_destinasi)) {
-            $this->session->set_flashdata('error', 'Semua field wajib diisi!');
-            redirect('admin/add_destinasi');
-            return;
-        }
-
-        // Simpan ke database
-        $data = [
-            'nama_destinasi' => $nama_destinasi,
-            'lokasi'         => $lokasi
-        ];
-
-        $this->db->insert('destinasi', $data);
-
-        $this->session->set_flashdata('success', 'Destinasi berhasil ditambahkan!');
-        redirect('admin/destinasi');
-    }
-
-    // Kalau belum submit, tampilkan form tambah
-    $this->load->view('admin/add_destinasi');
-}
-
-
-
-    public function export_individu()
-{
-    $this->cek_login();
-    $individu = $this->Kunjungan_model->getAllIndividu();
-
-    header("Content-Type: application/vnd.ms-excel");
-    header("Content-Disposition: attachment; filename=Data_Individu.xls");
-    header("Pragma: no-cache");
-    header("Expires: 0");
-
-    echo "<table border='1'>";
-    echo "<tr>
-            <th>Nama</th>
-            <th>No Telepon</th>
-            <th>Destinasi</th>
-            <th>Tanggal</th>
-          </tr>";
-
-    foreach ($individu as $i) {
-        echo "<tr>";
-        echo "<td>{$i->nama}</td>";
-        echo "<td>{$i->no_telp}</td>";
-        echo "<td>{$i->nama_destinasi}</td>";
-        echo "<td>{$i->created_at}</td>";
-        echo "</tr>";
-    }
-
-    echo "</table>";
-    exit;
-}
-
-
-public function export_kelompok()
-{
-    $this->cek_login();
-    $kelompok = $this->Kunjungan_model->getAllKelompok();
-
-    header("Content-Type: application/vnd.ms-excel");
-    header("Content-Disposition: attachment; filename=Data_Kelompok.xls");
-    header("Pragma: no-cache");
-    header("Expires: 0");
-
-    echo "<table border='1'>";
-    echo "<tr>
-            <th>Nama Penanggung Jawab</th>
-            <th>Nama Kelompok</th>
-            <th>Jumlah Peserta</th>
-            <th>Destinasi</th>
-            <th>Tanggal</th>
-          </tr>";
-
-    foreach ($kelompok as $k) {
-        echo "<tr>";
-        echo "<td>{$k->nama}</td>";
-        echo "<td>{$k->nama_kelompok}</td>";
-        echo "<td>{$k->jumlah_peserta}</td>";
-        echo "<td>{$k->nama_destinasi}</td>";
-        echo "<td>{$k->created_at}</td>";
-        echo "</tr>";
-    }
-
-    echo "</table>";
-    exit;
-}
-
-
-public function add_individu()
-{
-    $this->load->model('Kunjungan_model');
-    $data['destinasi'] = $this->Kunjungan_model->getDestinasi();
-
-    if ($this->input->post()) {
-        $insert = [
-            'nama' => $this->input->post('nama'),
-            'no_telp' => $this->input->post('no_telp'),
-            'id_destinasi' => $this->input->post('id_destinasi'),
-            'created_at' => date('Y-m-d H:i:s')
-        ];
-        $this->db->insert('kunjungan', $insert);
-        redirect('admin/individu');
-    }
-
-    $this->load->view('admin/add_individu', $data);
-}
-
-public function add_kelompok()
-{
-    $this->load->model('Kunjungan_model');
-    $data['destinasi'] = $this->Kunjungan_model->getDestinasi();
-
-    if ($this->input->post()) {
-        $insert = [
-            'nama_kelompok' => $this->input->post('nama_kelompok'),
-            'jumlah_peserta' => $this->input->post('jumlah_peserta'),
-            'id_destinasi' => $this->input->post('id_destinasi'),
-            'created_at' => date('Y-m-d H:i:s')
-        ];
-        $this->db->insert('kunjungan_kelompok', $insert);
-        redirect('admin/kelompok');
-    }
-
-    $this->load->view('admin/add_kelompok', $data);
-}
 
 public function profil()
 {
     $this->cek_login();
-    $admin_id = $this->session->userdata('admin_id');
+    $admin_id = $this->session->userdata('user_id');
     $data['admin'] = $this->Admin_model->getById($admin_id);
 
     $this->load->view('admin/profil', $data);
@@ -319,6 +53,7 @@ public function profil()
 
 public function update_profil()
 {
+    $this->cek_login();
     $id_admin = $this->input->post('id_admin');
     $nama_lengkap = $this->input->post('nama_lengkap');
     $username = $this->input->post('username');
@@ -332,8 +67,8 @@ public function update_profil()
 
     // data update dasar
     $data_update = [
-        'nama_lengkap' => $nama_lengkap,
-        'username'     => $username
+        'name'  => $nama_lengkap,
+        'email' => $username
     ];
 
     // kalau password diisi, hash dulu sebelum disimpan
@@ -341,11 +76,15 @@ public function update_profil()
         $data_update['password'] = password_hash($password, PASSWORD_DEFAULT);
     }
 
-    // update ke database
-    $this->db->where('id_admin', $id_admin);
-    $update = $this->db->update('admin', $data_update);
+    // update ke database users
+    $this->db->where('id', $id_admin);
+    $this->db->where('role', 'admin');
+    $update = $this->db->update('users', $data_update);
 
     if ($update) {
+        // update session data
+        $this->session->set_userdata('name', $nama_lengkap);
+        $this->session->set_userdata('email', $username);
         $this->session->set_flashdata('success', 'Profil berhasil diperbarui!');
     } else {
         $this->session->set_flashdata('error', 'Gagal memperbarui profil!');
@@ -354,21 +93,19 @@ public function update_profil()
     redirect('admin/profil');
 }
 
-
-
 public function update_password()
 {
     $this->cek_login();
-    $admin_id = $this->session->userdata('admin_id');
+    $admin_id = $this->session->userdata('user_id');
 
     $password_lama = $this->input->post('password_lama');
     $password_baru = $this->input->post('password_baru');
 
     $admin = $this->Admin_model->getById($admin_id);
 
-    if ($admin && $admin->password === md5($password_lama)) {
+    if ($admin && password_verify($password_lama, $admin->password)) {
         $this->Admin_model->update($admin_id, [
-            'password' => md5($password_baru)
+            'password' => password_hash($password_baru, PASSWORD_DEFAULT)
         ]);
         $this->session->set_flashdata('success', 'Password berhasil diubah');
     } else {
@@ -378,36 +115,6 @@ public function update_password()
     redirect('admin/profil');
 }
 
-public function simpan()
-{
-    $data = [
-        'nama'       => $this->input->post('nama'),
-        'jenis'      => $this->input->post('jenis'),
-        'id_destinasi' => $this->input->post('id_destinasi'),
-        'tanggal'    => date('Y-m-d H:i:s')
-    ];
-
-    $this->Kunjungan_model->insertKunjungan($data);
-    $this->session->set_flashdata('success', 'Data kunjungan berhasil disimpan');
-    redirect('kunjungan');
-}
-
-    public function export_individu_by_destinasi()
-    {
-        $id_destinasi = $this->input->get('id_destinasi');
-        $this->load->model('Kunjungan_model');
-
-        $data['individu'] = $this->Kunjungan_model->getIndividuByDestinasi($id_destinasi);
-
-        // Export ke Excel
-        header("Content-Type: application/vnd.ms-excel");
-        header("Content-Disposition: attachment; filename=kunjungan_individu_" . ($id_destinasi ?: 'semua') . ".xls");
-
-        echo "Nama\tNo Telepon\tDestinasi\tTanggal\n";
-        foreach ($data['individu'] as $row) {
-            echo "{$row->nama}\t{$row->no_telp}\t{$row->nama_destinasi}\t{$row->created_at}\n";
-        }
-    }
 
     // ==========================================
     // 👨‍🏫 CRUD DATA GURU
@@ -423,10 +130,45 @@ public function simpan()
     {
         $this->cek_login();
         if ($this->input->post()) {
+            $nip = $this->input->post('nip');
+            $email = $this->input->post('email');
+            $no_telp = $this->input->post('no_telp');
+
+            if (!empty($nip) && !is_numeric($nip)) {
+                $this->session->set_flashdata('error', 'NIP harus berupa angka');
+                redirect('admin/add_guru');
+            }
+
+            if (!empty($no_telp) && !is_numeric($no_telp)) {
+                $this->session->set_flashdata('error', 'No. Telp harus berupa angka');
+                redirect('admin/add_guru');
+            }
+
+            // Cek apakah NIP sudah terdaftar
+            if (!empty($nip)) {
+                $this->db->where('nip', $nip);
+                $existing_nip = $this->db->get('users')->row();
+                if ($existing_nip) {
+                    $this->session->set_flashdata('error', 'NIP tidak boleh sama');
+                    redirect('admin/add_guru');
+                }
+            }
+
+            // Cek apakah Email sudah terdaftar
+            $this->db->where('email', $email);
+            $existing_email = $this->db->get('users')->row();
+            if ($existing_email) {
+                $this->session->set_flashdata('error', 'Email tidak boleh sama');
+                redirect('admin/add_guru');
+            }
+
             $data = [
+                'nip' => $nip,
                 'name' => $this->input->post('name'),
-                'email' => $this->input->post('email'),
+                'email' => $email,
                 'password' => password_hash($this->input->post('password'), PASSWORD_DEFAULT),
+                'alamat' => $this->input->post('alamat'),
+                'no_telp' => $this->input->post('no_telp'),
                 'role' => 'guru'
             ];
             $this->Admin_model->insert_guru($data);
@@ -434,6 +176,7 @@ public function simpan()
             redirect('admin/guru');
         }
         $this->load->view('admin/add_guru');
+
     }
 
     public function edit_guru($id)
@@ -443,9 +186,46 @@ public function simpan()
         if (!$data['guru']) show_404();
 
         if ($this->input->post()) {
+            $nip = $this->input->post('nip');
+            $email = $this->input->post('email');
+            $no_telp = $this->input->post('no_telp');
+
+            if (!empty($nip) && !is_numeric($nip)) {
+                $this->session->set_flashdata('error', 'NIP harus berupa angka');
+                redirect('admin/edit_guru/' . $id);
+            }
+
+            if (!empty($no_telp) && !is_numeric($no_telp)) {
+                $this->session->set_flashdata('error', 'No. Telp harus berupa angka');
+                redirect('admin/edit_guru/' . $id);
+            }
+
+            // Cek apakah NIP sudah terdaftar untuk guru lain
+            if (!empty($nip)) {
+                $this->db->where('nip', $nip);
+                $this->db->where('id !=', $id);
+                $existing_nip = $this->db->get('users')->row();
+                if ($existing_nip) {
+                    $this->session->set_flashdata('error', 'NIP tidak boleh sama');
+                    redirect('admin/edit_guru/' . $id);
+                }
+            }
+
+            // Cek apakah Email sudah terdaftar untuk guru lain
+            $this->db->where('email', $email);
+            $this->db->where('id !=', $id);
+            $existing_email = $this->db->get('users')->row();
+            if ($existing_email) {
+                $this->session->set_flashdata('error', 'Email tidak boleh sama');
+                redirect('admin/edit_guru/' . $id);
+            }
+
             $update_data = [
+                'nip' => $nip,
                 'name' => $this->input->post('name'),
-                'email' => $this->input->post('email')
+                'email' => $email,
+                'alamat' => $this->input->post('alamat'),
+                'no_telp' => $this->input->post('no_telp')
             ];
             if ($this->input->post('password')) {
                 $update_data['password'] = password_hash($this->input->post('password'), PASSWORD_DEFAULT);
@@ -456,6 +236,7 @@ public function simpan()
         }
         $this->load->view('admin/edit_guru', $data);
     }
+
 
     public function delete_guru($id)
     {
@@ -531,7 +312,22 @@ public function simpan()
 
         if ($this->input->post()) {
             $nis = $this->input->post('nis');
+
+            if (!is_numeric($nis)) {
+                $this->session->set_flashdata('error', 'NIS harus berupa angka');
+                redirect('admin/add_siswa');
+            }
+            
+            // Cek apakah NIS sudah terdaftar
+            $this->db->where('nis', $nis);
+            $existing_siswa = $this->db->get('siswa')->row();
+            if ($existing_siswa) {
+                $this->session->set_flashdata('error', 'NIS tidak boleh sama');
+                redirect('admin/add_siswa');
+            }
+
             $qr_folder = FCPATH . 'assets/qrcode_siswa/';
+
             if (!file_exists($qr_folder)) {
                 mkdir($qr_folder, 0777, true);
             }
@@ -551,6 +347,7 @@ public function simpan()
                 'nama' => $this->input->post('nama'),
                 'nis' => $nis,
                 'id_kelas' => $this->input->post('id_kelas'),
+                'alamat' => $this->input->post('alamat'),
                 'qr_code' => $qr_image
             ];
 
@@ -571,11 +368,28 @@ public function simpan()
 
         if ($this->input->post()) {
             $nis = $this->input->post('nis');
+
+            if (!is_numeric($nis)) {
+                $this->session->set_flashdata('error', 'NIS harus berupa angka');
+                redirect('admin/edit_siswa/' . $id);
+            }
+
+            // Cek apakah NIS sudah terdaftar untuk siswa lain
+            $this->db->where('nis', $nis);
+            $this->db->where('id !=', $id);
+            $existing_siswa = $this->db->get('siswa')->row();
+            if ($existing_siswa) {
+                $this->session->set_flashdata('error', 'NIS tidak boleh sama');
+                redirect('admin/edit_siswa/' . $id);
+            }
+
             $update_data = [
                 'nama' => $this->input->post('nama'),
                 'nis' => $nis,
-                'id_kelas' => $this->input->post('id_kelas')
+                'id_kelas' => $this->input->post('id_kelas'),
+                'alamat' => $this->input->post('alamat')
             ];
+
 
             // If NIS changed, generate new QR Code
             if ($data['siswa']->nis !== $nis) {
@@ -633,9 +447,21 @@ public function simpan()
     public function log_scan()
     {
         $this->cek_login();
-        $data['log_scan'] = $this->Admin_model->get_all_log_scan();
-        $this->load->view('admin/log_scan', $data);
+        
+        $id_kelas = $this->input->get('id_kelas');
+        if ($id_kelas) {
+            $data['kelas_detail'] = $this->Admin_model->get_kelas_by_id($id_kelas);
+            if (!$data['kelas_detail']) {
+                show_404();
+            }
+            $data['log_scan'] = $this->Admin_model->get_log_scan_by_kelas($id_kelas);
+            $this->load->view('admin/log_scan_detail', $data);
+        } else {
+            $data['kelas'] = $this->Admin_model->get_all_kelas_with_stats();
+            $this->load->view('admin/log_scan', $data);
+        }
     }
+
 
     // ==========================================
     // 📅 CRUD DATA JADWAL
@@ -652,11 +478,13 @@ public function simpan()
         $this->cek_login();
         $data['guru'] = $this->Admin_model->get_all_guru();
         $data['kelas'] = $this->Admin_model->get_all_kelas();
+        $data['mapel'] = $this->Admin_model->get_all_mapel();
 
         if ($this->input->post()) {
             $insert_data = [
                 'id_guru' => $this->input->post('id_guru'),
                 'id_kelas' => $this->input->post('id_kelas'),
+                'id_mapel' => $this->input->post('id_mapel'),
                 'hari' => $this->input->post('hari'),
                 'jam_mulai' => $this->input->post('jam_mulai'),
                 'jam_selesai' => $this->input->post('jam_selesai')
@@ -675,12 +503,14 @@ public function simpan()
         $data['jadwal'] = $this->Admin_model->get_jadwal_by_id($id);
         $data['guru'] = $this->Admin_model->get_all_guru();
         $data['kelas'] = $this->Admin_model->get_all_kelas();
+        $data['mapel'] = $this->Admin_model->get_all_mapel();
         if (!$data['jadwal']) show_404();
 
         if ($this->input->post()) {
             $update_data = [
                 'id_guru' => $this->input->post('id_guru'),
                 'id_kelas' => $this->input->post('id_kelas'),
+                'id_mapel' => $this->input->post('id_mapel'),
                 'hari' => $this->input->post('hari'),
                 'jam_mulai' => $this->input->post('jam_mulai'),
                 'jam_selesai' => $this->input->post('jam_selesai')
@@ -699,6 +529,78 @@ public function simpan()
         $this->Admin_model->delete_jadwal($id);
         $this->session->set_flashdata('success', 'Data jadwal berhasil dihapus!');
         redirect('admin/jadwal');
+    }
+
+    // ==========================================
+    // 📚 CRUD MATA PELAJARAN
+    // ==========================================
+    public function mapel()
+    {
+        $this->cek_login();
+        $data['mapel'] = $this->Admin_model->get_all_mapel();
+        $this->load->view('admin/mapel', $data);
+    }
+
+    public function add_mapel()
+    {
+        $this->cek_login();
+        if ($this->input->post()) {
+            $kode_mapel = $this->input->post('kode_mapel');
+            
+            // Cek keunikan Kode Mapel
+            $this->db->where('kode_mapel', $kode_mapel);
+            $existing = $this->db->get('mata_pelajaran')->row();
+            if ($existing) {
+                $this->session->set_flashdata('error', 'Kode mata pelajaran tidak boleh sama');
+                redirect('admin/add_mapel');
+            }
+
+            $insert_data = [
+                'kode_mapel' => $kode_mapel,
+                'nama_mapel' => $this->input->post('nama_mapel')
+            ];
+            $this->Admin_model->insert_mapel($insert_data);
+            $this->session->set_flashdata('success', 'Mata pelajaran berhasil ditambahkan!');
+            redirect('admin/mapel');
+        }
+        $this->load->view('admin/add_mapel');
+    }
+
+    public function edit_mapel($id)
+    {
+        $this->cek_login();
+        $data['mapel'] = $this->Admin_model->get_mapel_by_id($id);
+        if (!$data['mapel']) show_404();
+
+        if ($this->input->post()) {
+            $kode_mapel = $this->input->post('kode_mapel');
+            
+            // Cek keunikan Kode Mapel untuk id lain
+            $this->db->where('kode_mapel', $kode_mapel);
+            $this->db->where('id !=', $id);
+            $existing = $this->db->get('mata_pelajaran')->row();
+            if ($existing) {
+                $this->session->set_flashdata('error', 'Kode mata pelajaran tidak boleh sama');
+                redirect('admin/edit_mapel/' . $id);
+            }
+
+            $update_data = [
+                'kode_mapel' => $kode_mapel,
+                'nama_mapel' => $this->input->post('nama_mapel')
+            ];
+            $this->Admin_model->update_mapel($id, $update_data);
+            $this->session->set_flashdata('success', 'Mata pelajaran berhasil diupdate!');
+            redirect('admin/mapel');
+        }
+        $this->load->view('admin/edit_mapel', $data);
+    }
+
+    public function delete_mapel($id)
+    {
+        $this->cek_login();
+        $this->Admin_model->delete_mapel($id);
+        $this->session->set_flashdata('success', 'Mata pelajaran berhasil dihapus!');
+        redirect('admin/mapel');
     }
 
 }

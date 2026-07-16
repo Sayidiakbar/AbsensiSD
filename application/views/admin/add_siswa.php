@@ -1,83 +1,80 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <title>Tambah Siswa - Absensi SD</title>
-    <link rel="stylesheet" href="https://stackpath.bootstrapcdn.com/bootstrap/4.5.2/css/bootstrap.min.css">
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.15.3/css/all.min.css">
-    <style>
-        body { background: #f4f6f9; margin:0; padding:0; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
-        .headbar {
-            position: fixed; top: 0; left: 0; right: 0;
-            height: 60px; background: #007bff; color: #fff;
-            display: flex; align-items: center; justify-content: space-between;
-            padding: 0 20px; z-index: 1000;
-            box-shadow: 0 2px 5px rgba(0,0,0,.1);
-        }
-        .headbar .brand { font-weight: bold; font-size: 22px; }
-        .sidebar {
-            position: fixed; top: 60px; left: 0; bottom: 0;
-            width: 250px; background: #343a40; color: #fff; padding-top: 20px;
-            box-shadow: 2px 0 5px rgba(0,0,0,.1);
-        }
-        .sidebar a { display: block; color: #c2c7d0; padding: 12px 20px; text-decoration: none; font-size: 16px; transition: 0.3s; }
-        .sidebar a:hover { background: #007bff; color: #fff; }
-        .sidebar a i { margin-right: 10px; width: 20px; text-align: center; }
-        .content { margin-top: 80px; margin-left: 270px; padding: 20px; padding-right: 40px; }
-    </style>
-</head>
-<body>
+<?php $this->load->view('admin/layout_header', ['title' => 'Tambah Siswa']); ?>
 
-<!-- Headbar -->
-<div class="headbar">
-  <div class="brand"><i class="fas fa-school mr-2"></i>Absensi SD</div>
-  <div>
-    <span class="mr-3">Halo, <?= $this->session->userdata('name') ?? 'Admin'; ?></span>
-    <a href="<?= site_url('auth/logout'); ?>" class="btn btn-light btn-sm"><i class="fas fa-sign-out-alt"></i> Logout</a>
-  </div>
-</div>
+<h2 class="mb-4">Tambah Data Siswa</h2>
 
-<!-- Sidebar -->
-<div class="sidebar">
-    <a href="<?= site_url('admin/dashboard'); ?>"><i class="fas fa-home"></i> Dashboard</a>
-    <a href="<?= site_url('admin/guru'); ?>"><i class="fas fa-chalkboard-teacher"></i> Data Guru</a>
-    <a href="<?= site_url('admin/kelas'); ?>"><i class="fas fa-chalkboard"></i> Data Kelas</a>
-    <a href="<?= site_url('admin/siswa'); ?>"><i class="fas fa-user-graduate"></i> Data Siswa</a>
-    <a href="<?= site_url('admin/log_scan'); ?>"><i class="fas fa-qrcode"></i> Log Scan</a>
-    <a href="<?= site_url('admin/jadwal'); ?>"><i class="fas fa-calendar-alt"></i> Data Jadwal</a>
-</div>
-
-<!-- Content -->
-<div class="content">
-    <h2 class="mb-4">Tambah Data Siswa</h2>
-
-    <div class="card">
-        <div class="card-body">
-            <form action="<?= site_url('admin/add_siswa'); ?>" method="post">
-                <div class="form-group">
-                    <label>Nomor Induk Siswa (NIS)</label>
-                    <input type="text" name="nis" class="form-control" required>
-                    <small class="form-text text-muted">NIS digunakan untuk membuat QR Code secara otomatis.</small>
-                </div>
-                <div class="form-group">
-                    <label>Nama Lengkap</label>
-                    <input type="text" name="nama" class="form-control" required>
-                </div>
-                <div class="form-group">
-                    <label>Kelas</label>
-                    <select name="id_kelas" class="form-control" required>
-                        <option value="">Pilih Kelas</option>
-                        <?php foreach($kelas as $k): ?>
-                            <option value="<?= $k->id; ?>"><?= $k->nama_kelas; ?></option>
-                        <?php endforeach; ?>
-                    </select>
-                </div>
-                <button type="submit" class="btn btn-primary"><i class="fas fa-save"></i> Simpan & Generate QR Code</button>
-                <a href="<?= site_url('admin/siswa'); ?>" class="btn btn-secondary">Batal</a>
-            </form>
-        </div>
+<div class="card">
+    <div class="card-body">
+        <form action="<?= site_url('admin/add_siswa'); ?>" method="post">
+            <div class="form-group">
+                <label>Nomor Induk Siswa (NIS)</label>
+                <input type="text" name="nis" class="form-control numeric-input" required>
+                <small class="text-danger font-weight-bold numeric-warning" style="display:none; margin-top:5px;"><i class="fas fa-exclamation-circle mr-1"></i>Hanya boleh diisi angka!</small>
+                <small class="form-text text-muted">NIS digunakan untuk membuat QR Code secara otomatis.</small>
+            </div>
+            <div class="form-group">
+                <label>Nama Lengkap</label>
+                <input type="text" name="nama" class="form-control" required>
+            </div>
+            <div class="form-group">
+                <label>Kelas</label>
+                <select name="id_kelas" class="form-control" required>
+                    <option value="">Pilih Kelas</option>
+                    <?php foreach($kelas as $k): ?>
+                        <option value="<?= $k->id; ?>"><?= $k->nama_kelas; ?></option>
+                    <?php endforeach; ?>
+                </select>
+            </div>
+            <div class="form-group">
+                <label>Alamat</label>
+                <textarea name="alamat" class="form-control" rows="3"></textarea>
+            </div>
+            <button type="submit" class="btn btn-primary"><i class="fas fa-save"></i> Simpan & Generate QR Code</button>
+            <a href="<?= site_url('admin/siswa'); ?>" class="btn btn-secondary">Batal</a>
+        </form>
     </div>
 </div>
 
-</body>
-</html>
+<script>
+    document.addEventListener("DOMContentLoaded", function() {
+        document.querySelectorAll('.numeric-input').forEach(input => {
+            input.addEventListener('keypress', function(e) {
+                if (e.key && !/^[0-9]$/.test(e.key) && e.key !== 'Enter' && e.keyCode !== 8 && e.keyCode !== 46) {
+                    e.preventDefault();
+                    showWarning(this);
+                }
+            });
+
+            input.addEventListener('paste', function(e) {
+                const text = (e.clipboardData || window.clipboardData).getData('text');
+                if (!/^[0-9]*$/.test(text)) {
+                    e.preventDefault();
+                    showWarning(this);
+                    const numericText = text.replace(/[^0-9]/g, '');
+                    const start = this.selectionStart;
+                    const end = this.selectionEnd;
+                    this.value = this.value.substring(0, start) + numericText + this.value.substring(end);
+                }
+            });
+            
+            input.addEventListener('input', function() {
+                if (/[^0-9]/.test(this.value)) {
+                    this.value = this.value.replace(/[^0-9]/g, '');
+                    showWarning(this);
+                }
+            });
+        });
+
+        function showWarning(element) {
+            const warning = element.parentNode.querySelector('.numeric-warning');
+            if (warning) {
+                warning.style.display = 'block';
+                clearTimeout(element.warningTimeout);
+                element.warningTimeout = setTimeout(() => {
+                    warning.style.display = 'none';
+                }, 1500);
+            }
+        }
+    });
+</script>
+
+<?php $this->load->view('admin/layout_footer'); ?>

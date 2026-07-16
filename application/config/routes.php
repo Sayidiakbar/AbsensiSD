@@ -52,14 +52,5 @@ defined('BASEPATH') OR exit('No direct script access allowed');
 $route['default_controller'] = 'Auth/login';
 $route['404_override'] = '';
 $route['translate_uri_dashes'] = FALSE;
-$route['kunjungan/(:num)'] = 'kunjungan/index/$1';
-
-
 $route['admin'] = 'admin/index';              // akses /admin → redirect ke dashboard
 $route['admin/dashboard'] = 'admin/dashboard';// akses /admin/dashboard
-
-$route['admin/destinasi'] = 'admin/destinasi';
-$route['admin/delete_destinasi/(:num)'] = 'admin/delete_destinasi/$1';
-$route['admin/edit_destinasi/(:num)'] = 'admin/edit_destinasi/$1';
-$route['admin/add_destinasi'] = 'admin/add_destinasi';
-$route['admin/export_destinasi'] = 'admin/export_destinasi';
