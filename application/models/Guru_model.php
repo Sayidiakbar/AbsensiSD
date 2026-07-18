@@ -192,7 +192,7 @@ class Guru_model extends CI_Model {
         // Fetch scans where student is in those classes
         $this->db->select('log_scan.*, siswa.nama, kelas.nama_kelas');
         $this->db->from('log_scan');
-        $this->db->join('siswa', 'siswa.nis = log_scan.nis', 'left');
+        $this->db->join('siswa', 'siswa.id = log_scan.id_siswa', 'left');
         $this->db->join('kelas', 'kelas.id = siswa.id_kelas', 'left');
         $this->db->where_in('siswa.id_kelas', $class_ids);
         $this->db->order_by('log_scan.waktu_scan', 'DESC');

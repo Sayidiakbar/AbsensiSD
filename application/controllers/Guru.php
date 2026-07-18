@@ -180,7 +180,15 @@ class Guru extends CI_Controller {
         }
         $absen_msg = ' dan otomatis absen Hadir';
 
-        echo json_encode(['status' => 'success', 'message' => 'Scan berhasil: ' . htmlspecialchars($siswa->nama) . $absen_msg . '!']);
+        echo json_encode([
+            'status' => 'success', 
+            'message' => 'Scan berhasil: ' . htmlspecialchars($siswa->nama) . $absen_msg . '!',
+            'siswa_nama' => $siswa->nama,
+            'siswa_nis' => $siswa->nis,
+            'kelas' => $jadwal->nama_kelas,
+            'tanggal' => date('d M Y'),
+            'jam_masuk' => date('H:i')
+        ]);
         exit;
     }
 

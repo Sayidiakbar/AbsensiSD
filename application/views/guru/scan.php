@@ -17,14 +17,51 @@
                 <h5 class="mb-0">Hasil Scan</h5>
             </div>
             <div class="card-body">
-                <div id="scan-result" class="alert alert-info" style="display: none;">
-                    Belum ada data scan.
+                <div id="scan-result" class="alert alert-info text-center py-4">
+                    <i class="fas fa-qrcode fa-3x mb-3 text-muted"></i>
+                    <p class="mb-0">Belum ada data scan. Arahkan QR Code siswa ke kamera.</p>
                 </div>
+                
                 <div id="loading" class="text-center" style="display: none;">
                     <div class="spinner-border text-primary" role="status">
                         <span class="sr-only">Loading...</span>
                     </div>
-                    <p class="mt-2">Memproses scan...</p>
+                    <p class="mt-2 font-weight-bold">Memproses scan...</p>
+                </div>
+
+                <div id="scan-success-details" style="display: none;">
+                    <div class="text-center mb-3">
+                        <span class="badge badge-success px-3 py-2 font-weight-bold" style="border-radius: 20px; font-size: 14px;">
+                            <i class="fas fa-check-circle mr-1"></i> Scan Berhasil
+                        </span>
+                    </div>
+                    <table class="table table-borderless font-weight-bold" style="font-size: 15px; color: #2d3748;">
+                        <tr>
+                            <td width="35%" class="text-muted"><i class="fas fa-user-graduate mr-2 text-info"></i> Nama</td>
+                            <td width="5%">:</td>
+                            <td id="res-nama" class="text-dark">Nama Siswa</td>
+                        </tr>
+                        <tr>
+                            <td class="text-muted"><i class="fas fa-id-card mr-2 text-info"></i> NIS</td>
+                            <td>:</td>
+                            <td id="res-nis" class="text-dark">12345678</td>
+                        </tr>
+                        <tr>
+                            <td class="text-muted"><i class="fas fa-school mr-2 text-info"></i> Kelas</td>
+                            <td>:</td>
+                            <td id="res-kelas" class="text-dark">Kelas I-A</td>
+                        </tr>
+                        <tr>
+                            <td class="text-muted"><i class="fas fa-calendar-day mr-2 text-info"></i> Tanggal</td>
+                            <td>:</td>
+                            <td id="res-tanggal" class="text-dark">2026-07-10</td>
+                        </tr>
+                        <tr>
+                            <td class="text-muted"><i class="fas fa-clock mr-2 text-info"></i> Jam Masuk</td>
+                            <td>:</td>
+                            <td id="res-jam" class="text-dark">07:05</td>
+                        </tr>
+                    </table>
                 </div>
             </div>
         </div>
@@ -69,9 +106,19 @@
                 })
                 .then(function(result) {
                     document.getElementById('loading').style.display = 'none';
-                    const resultDiv = document.getElementById('scan-result');
                     
                     if (result.data && result.data.status === 'success') {
+                        // Populate details
+                        document.getElementById('res-nama').innerText = result.data.siswa_nama;
+                        document.getElementById('res-nis').innerText = result.data.siswa_nis;
+                        document.getElementById('res-kelas').innerText = result.data.kelas || '-';
+                        document.getElementById('res-tanggal').innerText = result.data.tanggal;
+                        document.getElementById('res-jam').innerText = result.data.jam_masuk;
+
+                        // Display scan details card
+                        document.getElementById('scan-result').style.display = 'none';
+                        document.getElementById('scan-success-details').style.display = 'block';
+
                         Swal.fire({
                             icon: 'success',
                             title: 'Scan Berhasil!',
@@ -145,7 +192,8 @@
         // Expose reset function to global just in case
         window.resetScannerState = function() {
             isProcessing = false;
-            document.getElementById('scan-result').style.display = 'none';
+            document.getElementById('scan-result').style.display = 'block';
+            document.getElementById('scan-success-details').style.display = 'none';
             document.getElementById('loading').style.display = 'none';
             Swal.fire({
                 icon: 'info',
