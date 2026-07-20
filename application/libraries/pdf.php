@@ -5,7 +5,6 @@ use Dompdf\Dompdf;
 
 class Pdf {
     public function __construct() {
-        require_once APPPATH.'third_party/dompdf/autoload.inc.php'; // kalau pakai composer bisa hapus baris ini
     }
 
     public function createPDF($html, $filename = '', $stream = true, $paper = 'A4', $orientation = 'portrait') {

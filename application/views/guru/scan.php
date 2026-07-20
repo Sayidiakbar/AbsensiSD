@@ -1,11 +1,33 @@
 <div class="mb-4">
     <h2>Scan QR Code Siswa</h2>
-    <p class="text-muted">Arahkan QR Code siswa ke kamera untuk menyimpan log scan dan otomatis mengisi kehadiran (jika ada jadwal kelas hari ini).</p>
+    <p class="text-muted">Pilih jadwal mengajar aktif Anda terlebih dahulu, lalu arahkan QR Code siswa ke kamera untuk melakukan scan.</p>
+</div>
+
+<!-- Select Jadwal Mengajar -->
+<div class="card shadow-sm border-0 mb-4" style="border-radius: 12px; border-left: 5px solid #088d80;">
+    <div class="card-body p-4">
+        <h5 class="font-weight-bold text-dark mb-3"><i class="fas fa-calendar-alt text-primary mr-2"></i> Pilih Jadwal Mengajar</h5>
+        <div class="form-group mb-0">
+            <select id="select-jadwal" class="form-control font-weight-bold" style="border-radius: 8px; height: 46px; font-size: 15px; color: #2d3748;">
+                <option value="">-- Pilih Mata Pelajaran & Kelas --</option>
+                <?php foreach ($jadwal_list as $j): 
+                    $hari_indonesia = [1 => 'Senin', 2 => 'Selasa', 3 => 'Rabu', 4 => 'Kamis', 5 => 'Jumat', 6 => 'Sabtu', 7 => 'Minggu'];
+                    $hari_ini = $hari_indonesia[date('N')];
+                    $jam_sekarang = date('H:i:s');
+                    $is_active = ($j->hari === $hari_ini && $jam_sekarang >= $j->jam_mulai && $jam_sekarang <= $j->jam_selesai);
+                ?>
+                    <option value="<?= $j->id ?>" <?= $is_active ? 'data-active="true" style="font-weight: bold; color: #155724; background-color: #d4edda;"' : 'data-active="false"' ?>>
+                        Kelas <?= $j->nama_kelas ?> - <?= htmlspecialchars($j->nama_mapel) ?> (<?= $j->hari ?>, <?= substr($j->jam_mulai, 0, 5) ?>-<?= substr($j->jam_selesai, 0, 5) ?>) <?= $is_active ? ' [AKTIF SEKARANG]' : '' ?>
+                    </option>
+                <?php endforeach; ?>
+            </select>
+        </div>
+    </div>
 </div>
 
 <div class="row">
     <div class="col-md-6">
-        <div class="card shadow-sm mb-4">
+        <div class="card shadow-sm mb-4" style="border-radius: 12px;">
             <div class="card-body text-center">
                 <div id="reader" style="width: 100%; max-width: 500px; margin: 0 auto;"></div>
             </div>
@@ -63,6 +85,37 @@
                         </tr>
                     </table>
                 </div>
+
+                <hr class="my-4">
+                <h5 class="font-weight-bold mb-3"><i class="fas fa-history text-secondary mr-2"></i> Log Scan Hari Ini</h5>
+                <div class="table-responsive" style="max-height: 300px; overflow-y: auto;">
+                    <table class="table table-bordered table-striped" style="font-size: 14px;">
+                        <thead class="bg-light">
+                            <tr>
+                                <th width="20%">Waktu</th>
+                                <th width="40%">Nama</th>
+                                <th width="20%">NIS</th>
+                                <th width="20%">Kelas</th>
+                            </tr>
+                        </thead>
+                        <tbody id="today-scans-list">
+                            <?php foreach ($today_scans as $scan): ?>
+                            <tr>
+                                <td class="font-weight-bold text-info"><?= date('H:i', strtotime($scan->waktu_scan)) ?></td>
+                                <td class="font-weight-bold text-dark"><?= htmlspecialchars($scan->nama) ?></td>
+                                <td><?= htmlspecialchars($scan->nis) ?></td>
+                                <td><?= htmlspecialchars($scan->nama_kelas) ?></td>
+                            </tr>
+                            <?php endforeach; ?>
+                            
+                            <?php if (empty($today_scans)): ?>
+                            <tr id="no-scans-placeholder">
+                                <td colspan="4" class="text-center text-muted py-3">Belum ada siswa yang melakukan scan hari ini.</td>
+                            </tr>
+                            <?php endif; ?>
+                        </tbody>
+                    </table>
+                </div>
             </div>
         </div>
     </div>
@@ -74,9 +127,22 @@
 <script>
     document.addEventListener("DOMContentLoaded", function() {
         let isProcessing = false;
+        let html5QrcodeScanner = null;
+        const selectJadwal = document.getElementById('select-jadwal');
+        const readerDiv = document.getElementById('reader');
 
         function onScanSuccess(decodedText, decodedResult) {
             console.log("Scanned: " + decodedText);
+            
+            const selectedJadwalId = selectJadwal.value;
+            if (!selectedJadwalId) {
+                Swal.fire({
+                    icon: 'warning',
+                    title: 'Jadwal belum dipilih',
+                    text: 'Silakan pilih jadwal mengajar terlebih dahulu.'
+                });
+                return;
+            }
             
             if (isProcessing) {
                 return;
@@ -89,6 +155,7 @@
             try {
                 const formData = new FormData();
                 formData.append('nis', decodedText);
+                formData.append('id_jadwal', selectedJadwalId);
 
                 fetch('<?= site_url("guru/proses_scan") ?>', {
                     method: 'POST',
@@ -118,6 +185,23 @@
                         // Display scan details card
                         document.getElementById('scan-result').style.display = 'none';
                         document.getElementById('scan-success-details').style.display = 'block';
+
+                        // Prepend to Today's scan list
+                        const list = document.getElementById('today-scans-list');
+                        const placeholder = document.getElementById('no-scans-placeholder');
+                        if (placeholder) {
+                            placeholder.remove();
+                        }
+                        
+                        const newRow = `
+                            <tr>
+                                <td class="font-weight-bold text-info">${result.data.jam_masuk}</td>
+                                <td class="font-weight-bold text-dark">${result.data.siswa_nama}</td>
+                                <td>${result.data.siswa_nis}</td>
+                                <td>${result.data.kelas || '-'}</td>
+                            </tr>
+                        `;
+                        list.insertAdjacentHTML('afterbegin', newRow);
 
                         Swal.fire({
                             icon: 'success',
@@ -177,17 +261,46 @@
             // handle scan failure quietly
         }
 
-        try {
-            let html5QrcodeScanner = new Html5QrcodeScanner(
-                "reader", { fps: 10, qrbox: {width: 250, height: 250} }, false);
-            html5QrcodeScanner.render(onScanSuccess, onScanFailure);
-        } catch (e) {
-            Swal.fire({
-                icon: 'error',
-                title: 'Kamera Gagal Dimuat',
-                text: e.message
-            });
+        function startScanner() {
+            if (!html5QrcodeScanner) {
+                readerDiv.innerHTML = "";
+                html5QrcodeScanner = new Html5QrcodeScanner(
+                    "reader", { fps: 10, qrbox: {width: 250, height: 250} }, false);
+                html5QrcodeScanner.render(onScanSuccess, onScanFailure);
+            }
         }
+
+        function stopScanner() {
+            if (html5QrcodeScanner) {
+                html5QrcodeScanner.clear().then(_ => {
+                    html5QrcodeScanner = null;
+                    showPlaceholder();
+                }).catch(err => {
+                    console.error("Gagal clear scanner:", err);
+                });
+            }
+        }
+
+        function showPlaceholder() {
+            readerDiv.innerHTML = `
+                <div class="text-center py-5 text-muted" style="border: 2px dashed #cbd5e0; border-radius: 12px; background: #fafafa; margin: 20px 0;">
+                    <i class="fas fa-camera fa-3x mb-3 text-secondary"></i>
+                    <p class="mb-0 font-weight-bold px-3">Silakan pilih jadwal mengajar di atas untuk mengaktifkan kamera scanner.</p>
+                </div>
+            `;
+        }
+
+        // Show placeholder initially
+        showPlaceholder();
+
+        // Listen for dropdown selection changes
+        selectJadwal.addEventListener('change', function() {
+            if (this.value) {
+                startScanner();
+            } else {
+                stopScanner();
+            }
+        });
 
         // Expose reset function to global just in case
         window.resetScannerState = function() {

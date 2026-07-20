@@ -481,13 +481,44 @@ public function update_password()
         $data['mapel'] = $this->Admin_model->get_all_mapel();
 
         if ($this->input->post()) {
+            $id_guru = $this->input->post('id_guru');
+            $id_kelas = $this->input->post('id_kelas');
+            $id_mapel = $this->input->post('id_mapel');
+            $hari = $this->input->post('hari');
+            $jam_mulai = $this->input->post('jam_mulai');
+            $jam_selesai = $this->input->post('jam_selesai');
+
+            // 1. Cek Bentrok Kelas (Class Clash)
+            $this->db->where('hari', $hari);
+            $this->db->where('id_kelas', $id_kelas);
+            $this->db->where('jam_mulai <', $jam_selesai);
+            $this->db->where('jam_selesai >', $jam_mulai);
+            $class_clash = $this->db->get('jadwal')->row();
+
+            if ($class_clash) {
+                $this->session->set_flashdata('error', 'Jadwal bentrok! Kelas ini sudah memiliki pelajaran lain pada waktu tersebut.');
+                redirect('admin/add_jadwal');
+            }
+
+            // 2. Cek Bentrok Guru (Teacher Clash)
+            $this->db->where('hari', $hari);
+            $this->db->where('id_guru', $id_guru);
+            $this->db->where('jam_mulai <', $jam_selesai);
+            $this->db->where('jam_selesai >', $jam_mulai);
+            $guru_clash = $this->db->get('jadwal')->row();
+
+            if ($guru_clash) {
+                $this->session->set_flashdata('error', 'Jadwal bentrok! Guru tersebut sudah memiliki jadwal mengajar di kelas lain pada waktu tersebut.');
+                redirect('admin/add_jadwal');
+            }
+
             $insert_data = [
-                'id_guru' => $this->input->post('id_guru'),
-                'id_kelas' => $this->input->post('id_kelas'),
-                'id_mapel' => $this->input->post('id_mapel'),
-                'hari' => $this->input->post('hari'),
-                'jam_mulai' => $this->input->post('jam_mulai'),
-                'jam_selesai' => $this->input->post('jam_selesai')
+                'id_guru' => $id_guru,
+                'id_kelas' => $id_kelas,
+                'id_mapel' => $id_mapel,
+                'hari' => $hari,
+                'jam_mulai' => $jam_mulai,
+                'jam_selesai' => $jam_selesai
             ];
             $this->Admin_model->insert_jadwal($insert_data);
             $this->session->set_flashdata('success', 'Data jadwal berhasil ditambahkan!');
@@ -507,13 +538,46 @@ public function update_password()
         if (!$data['jadwal']) show_404();
 
         if ($this->input->post()) {
+            $id_guru = $this->input->post('id_guru');
+            $id_kelas = $this->input->post('id_kelas');
+            $id_mapel = $this->input->post('id_mapel');
+            $hari = $this->input->post('hari');
+            $jam_mulai = $this->input->post('jam_mulai');
+            $jam_selesai = $this->input->post('jam_selesai');
+
+            // 1. Cek Bentrok Kelas (Class Clash)
+            $this->db->where('id !=', $id);
+            $this->db->where('hari', $hari);
+            $this->db->where('id_kelas', $id_kelas);
+            $this->db->where('jam_mulai <', $jam_selesai);
+            $this->db->where('jam_selesai >', $jam_mulai);
+            $class_clash = $this->db->get('jadwal')->row();
+
+            if ($class_clash) {
+                $this->session->set_flashdata('error', 'Jadwal bentrok! Kelas ini sudah memiliki pelajaran lain pada waktu tersebut.');
+                redirect('admin/edit_jadwal/' . $id);
+            }
+
+            // 2. Cek Bentrok Guru (Teacher Clash)
+            $this->db->where('id !=', $id);
+            $this->db->where('hari', $hari);
+            $this->db->where('id_guru', $id_guru);
+            $this->db->where('jam_mulai <', $jam_selesai);
+            $this->db->where('jam_selesai >', $jam_mulai);
+            $guru_clash = $this->db->get('jadwal')->row();
+
+            if ($guru_clash) {
+                $this->session->set_flashdata('error', 'Jadwal bentrok! Guru tersebut sudah memiliki jadwal mengajar di kelas lain pada waktu tersebut.');
+                redirect('admin/edit_jadwal/' . $id);
+            }
+
             $update_data = [
-                'id_guru' => $this->input->post('id_guru'),
-                'id_kelas' => $this->input->post('id_kelas'),
-                'id_mapel' => $this->input->post('id_mapel'),
-                'hari' => $this->input->post('hari'),
-                'jam_mulai' => $this->input->post('jam_mulai'),
-                'jam_selesai' => $this->input->post('jam_selesai')
+                'id_guru' => $id_guru,
+                'id_kelas' => $id_kelas,
+                'id_mapel' => $id_mapel,
+                'hari' => $hari,
+                'jam_mulai' => $jam_mulai,
+                'jam_selesai' => $jam_selesai
             ];
             $this->Admin_model->update_jadwal($id, $update_data);
             $this->session->set_flashdata('success', 'Data jadwal berhasil diupdate!');

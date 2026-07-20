@@ -116,7 +116,7 @@ $nama_bulan = [
                         <input type="hidden" name="id_jadwal" value="<?= $selected_jadwal->id; ?>">
                         <input type="hidden" name="filter_type" value="bulanan">
                         
-                        <div class="form-group col-md-4 mb-0">
+                        <div class="form-group col-md-3 mb-0">
                             <label class="font-weight-bold text-dark mb-2">Bulan</label>
                             <select name="bulan" class="form-control" style="border-radius: 8px;">
                                 <?php foreach ($nama_bulan as $num => $name): ?>
@@ -125,7 +125,7 @@ $nama_bulan = [
                             </select>
                         </div>
                         
-                        <div class="form-group col-md-4 mb-0">
+                        <div class="form-group col-md-3 mb-0">
                             <label class="font-weight-bold text-dark mb-2">Tahun</label>
                             <select name="tahun" class="form-control" style="border-radius: 8px;">
                                 <?php 
@@ -137,10 +137,16 @@ $nama_bulan = [
                             </select>
                         </div>
                         
-                        <div class="form-group col-md-4 mb-0">
+                        <div class="form-group col-md-3 mb-0">
                             <button type="submit" class="btn btn-primary btn-block font-weight-bold" style="border-radius: 8px; height: 43px;">
                                 <i class="fas fa-filter mr-1"></i> Terapkan Filter
                             </button>
+                        </div>
+
+                        <div class="form-group col-md-3 mb-0">
+                            <a href="<?= site_url('guru/export_laporan_pdf?id_jadwal=' . $selected_jadwal->id . '&filter_type=bulanan&bulan=' . $bulan . '&tahun=' . $tahun); ?>" class="btn btn-danger btn-block font-weight-bold" style="border-radius: 8px; height: 43px; display: flex; align-items: center; justify-content: center;">
+                                <i class="fas fa-file-pdf mr-2"></i> Export PDF
+                            </a>
                         </div>
                     </form>
                 <?php else: ?>
@@ -149,15 +155,21 @@ $nama_bulan = [
                         <input type="hidden" name="id_jadwal" value="<?= $selected_jadwal->id; ?>">
                         <input type="hidden" name="filter_type" value="harian">
                         
-                        <div class="form-group col-md-8 mb-0">
+                        <div class="form-group col-md-6 mb-0">
                             <label class="font-weight-bold text-dark mb-2">Pilih Tanggal</label>
                             <input type="date" name="tanggal" class="form-control" value="<?= $tanggal; ?>" style="border-radius: 8px; height: 43px;" required>
                         </div>
                         
-                        <div class="form-group col-md-4 mb-0">
+                        <div class="form-group col-md-3 mb-0">
                             <button type="submit" class="btn btn-primary btn-block font-weight-bold" style="border-radius: 8px; height: 43px;">
                                 <i class="fas fa-filter mr-1"></i> Terapkan Filter
                             </button>
+                        </div>
+
+                        <div class="form-group col-md-3 mb-0">
+                            <a href="<?= site_url('guru/export_laporan_pdf?id_jadwal=' . $selected_jadwal->id . '&filter_type=harian&tanggal=' . $tanggal); ?>" class="btn btn-danger btn-block font-weight-bold" style="border-radius: 8px; height: 43px; display: flex; align-items: center; justify-content: center;">
+                                <i class="fas fa-file-pdf mr-2"></i> Export PDF
+                            </a>
                         </div>
                     </form>
                 <?php endif; ?>

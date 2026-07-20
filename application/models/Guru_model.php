@@ -85,8 +85,9 @@ class Guru_model extends CI_Model {
 
     public function get_jadwal_aktif($id_guru, $id_kelas, $hari_ini, $jam_sekarang)
     {
-        $this->db->select('jadwal.*, mata_pelajaran.nama_mapel, mata_pelajaran.kode_mapel');
+        $this->db->select('jadwal.*, kelas.nama_kelas, mata_pelajaran.nama_mapel, mata_pelajaran.kode_mapel');
         $this->db->from('jadwal');
+        $this->db->join('kelas', 'kelas.id = jadwal.id_kelas', 'left');
         $this->db->join('mata_pelajaran', 'mata_pelajaran.id = jadwal.id_mapel', 'left');
         $this->db->where('jadwal.id_guru', $id_guru);
         $this->db->where('jadwal.id_kelas', $id_kelas);
@@ -220,6 +221,32 @@ class Guru_model extends CI_Model {
         $this->db->where('jadwal.id_guru', $id_guru);
         $this->db->where('jadwal.hari', $nama_hari_ini);
         $this->db->order_by('jadwal.jam_mulai', 'ASC');
+        return $this->db->get()->result();
+    }
+
+    public function get_today_scans_guru($id_guru)
+    {
+        $this->db->select('id_kelas');
+        $this->db->from('jadwal');
+        $this->db->where('id_guru', $id_guru);
+        $schedules = $this->db->get()->result();
+        
+        $class_ids = [];
+        foreach ($schedules as $s) {
+            $class_ids[] = $s->id_kelas;
+        }
+        
+        if (empty($class_ids)) {
+            return [];
+        }
+        
+        $this->db->select('log_scan.*, siswa.nama, siswa.nis, kelas.nama_kelas');
+        $this->db->from('log_scan');
+        $this->db->join('siswa', 'siswa.id = log_scan.id_siswa', 'left');
+        $this->db->join('kelas', 'kelas.id = siswa.id_kelas', 'left');
+        $this->db->where_in('siswa.id_kelas', $class_ids);
+        $this->db->where('DATE(log_scan.waktu_scan)', date('Y-m-d'));
+        $this->db->order_by('log_scan.waktu_scan', 'DESC');
         return $this->db->get()->result();
     }
 }

@@ -112,6 +112,9 @@ class Guru extends CI_Controller {
     // ===================================
     public function scan()
     {
+        $id_guru = $this->session->userdata('user_id');
+        $data['jadwal_list'] = $this->Guru_model->get_jadwal_guru($id_guru);
+        $data['today_scans'] = $this->Guru_model->get_today_scans_guru($id_guru);
         $data['content'] = 'guru/scan';
         $this->load->view('guru/layout', $data);
     }
@@ -133,19 +136,56 @@ class Guru extends CI_Controller {
             exit;
         }
 
-        // Cek jadwal aktif untuk diabsen otomatis
         $id_guru = $this->session->userdata('user_id');
+        $id_jadwal = $this->input->post('id_jadwal');
+        if (!$id_jadwal) {
+            echo json_encode(['status' => 'error', 'message' => 'Jadwal pelajaran belum dipilih.']);
+            exit;
+        }
+
+        $jadwal = $this->Guru_model->get_jadwal_by_id($id_jadwal, $id_guru);
+        if (!$jadwal) {
+            echo json_encode(['status' => 'error', 'message' => 'Jadwal pelajaran tidak valid.']);
+            exit;
+        }
+
+        // Kunci jika belum waktunya
         $hari_indonesia = [1 => 'Senin', 2 => 'Selasa', 3 => 'Rabu', 4 => 'Kamis', 5 => 'Jumat', 6 => 'Sabtu', 7 => 'Minggu'];
         $hari_ini = $hari_indonesia[date('N')];
         $jam_sekarang = date('H:i:s');
         $tanggal_hari_ini = date('Y-m-d');
 
-        $jadwal = $this->Guru_model->get_jadwal_aktif($id_guru, $siswa->id_kelas, $hari_ini, $jam_sekarang);
-
-        if (!$jadwal) {
+        $is_active = ($jadwal->hari === $hari_ini && $jam_sekarang >= $jadwal->jam_mulai && $jam_sekarang <= $jadwal->jam_selesai);
+        if (!$is_active) {
             echo json_encode([
                 'status' => 'error', 
                 'message' => 'SILANG (X) Maaf anda belum waktunya masuk kelas'
+            ]);
+            exit;
+        }
+
+        // Cek apakah siswa di kelas yang sama dengan jadwal
+        if ($siswa->id_kelas != $jadwal->id_kelas) {
+            echo json_encode([
+                'status' => 'error',
+                'message' => 'Siswa ' . htmlspecialchars($siswa->nama) . ' bukan anggota dari kelas ' . htmlspecialchars($jadwal->nama_kelas) . '!'
+            ]);
+            exit;
+        }
+
+        // Cek apakah siswa sudah melakukan scan dalam sesi pelajaran ini hari ini
+        $waktu_mulai = date('Y-m-d') . ' ' . $jadwal->jam_mulai;
+        $waktu_selesai = date('Y-m-d') . ' ' . $jadwal->jam_selesai;
+
+        $this->db->where('id_siswa', $siswa->id);
+        $this->db->where('waktu_scan >=', $waktu_mulai);
+        $this->db->where('waktu_scan <=', $waktu_selesai);
+        $existing_scan = $this->db->get('log_scan')->row();
+
+        if ($existing_scan) {
+            echo json_encode([
+                'status' => 'error',
+                'message' => 'Siswa ' . htmlspecialchars($siswa->nama) . ' sudah melakukan scan pada sesi pelajaran ini.'
             ]);
             exit;
         }
@@ -258,6 +298,74 @@ class Guru extends CI_Controller {
 
         $data['content'] = 'guru/laporan';
         $this->load->view('guru/layout', $data);
+    }
+
+    public function export_laporan_pdf()
+    {
+        $id_guru = $this->session->userdata('user_id');
+        $id_jadwal = $this->input->get('id_jadwal');
+        if (!$id_jadwal) {
+            show_404();
+        }
+
+        $jadwal = $this->Guru_model->get_jadwal_by_id($id_jadwal, $id_guru);
+        if (!$jadwal) {
+            show_404();
+        }
+
+        $filter_type = $this->input->get('filter_type') ? $this->input->get('filter_type') : 'bulanan';
+        $data['selected_jadwal'] = $jadwal;
+        $data['filter_type'] = $filter_type;
+        $data['siswa'] = $this->Guru_model->get_siswa_by_kelas($jadwal->id_kelas);
+
+        if ($filter_type === 'harian') {
+            $tanggal = $this->input->get('tanggal') ? $this->input->get('tanggal') : date('Y-m-d');
+            $data['tanggal'] = $tanggal;
+            $data['absensi_hari_ini'] = $this->Guru_model->get_absensi_tanggal_jadwal($id_jadwal, $tanggal);
+            
+            $html = $this->load->view('guru/laporan_pdf_harian', $data, true);
+            $filename = 'Laporan_Absensi_Harian_' . str_replace(' ', '_', $jadwal->nama_kelas) . '_' . $tanggal;
+        } else {
+            $bulan = $this->input->get('bulan') ? sprintf("%02d", $this->input->get('bulan')) : date('m');
+            $tahun = $this->input->get('tahun') ? $this->input->get('tahun') : date('Y');
+            
+            $data['bulan'] = $bulan;
+            $data['tahun'] = $tahun;
+
+            // Fetch all attendance for this schedule in this month/year
+            $records = $this->db->select('absensi.*')
+                                ->from('absensi')
+                                ->where('id_jadwal', $id_jadwal)
+                                ->where('MONTH(tanggal)', $bulan)
+                                ->where('YEAR(tanggal)', $tahun)
+                                ->get()
+                                ->result();
+
+            $absensi_map = [];
+            foreach ($records as $r) {
+                $day = intval(date('j', strtotime($r->tanggal)));
+                $absensi_map[$r->id_siswa][$day] = $r->status;
+            }
+            $data['absensi_map'] = $absensi_map;
+
+            // Find which days of the month actually had classes
+            $dates_with_class = $this->db->select('DISTINCT(DAY(tanggal)) as day')
+                                          ->from('absensi')
+                                          ->where('id_jadwal', $id_jadwal)
+                                          ->where('MONTH(tanggal)', $bulan)
+                                          ->where('YEAR(tanggal)', $tahun)
+                                          ->get()
+                                          ->result_array();
+            $class_days = array_column($dates_with_class, 'day');
+            $data['class_days'] = $class_days;
+
+            $html = $this->load->view('guru/laporan_pdf_bulanan', $data, true);
+            $filename = 'Laporan_Absensi_Bulanan_' . str_replace(' ', '_', $jadwal->nama_kelas) . '_' . $bulan . '_' . $tahun;
+        }
+
+        $this->load->library('pdf');
+        $orientation = ($filter_type === 'bulanan') ? 'landscape' : 'portrait';
+        $this->pdf->createPDF($html, $filename, true, 'A4', $orientation);
     }
 
     // ===================================
