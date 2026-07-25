@@ -46,6 +46,35 @@
             confirmButtonColor: '#0061f2'
         });
     <?php endif; ?>
+
+    // Sidebar toggle for mobile
+    const toggleBtn = document.getElementById('toggleSidebarBtn');
+    const sidebar = document.querySelector('.sidebar');
+    const overlay = document.getElementById('sidebarOverlay');
+
+    if (toggleBtn && sidebar && overlay) {
+        toggleBtn.addEventListener('click', function() {
+            sidebar.classList.toggle('show-sidebar');
+            if (sidebar.classList.contains('show-sidebar')) {
+                overlay.style.display = 'block';
+            } else {
+                overlay.style.display = 'none';
+            }
+        });
+
+        overlay.addEventListener('click', function() {
+            sidebar.classList.remove('show-sidebar');
+            overlay.style.display = 'none';
+        });
+
+        // Close sidebar on link click
+        sidebar.querySelectorAll('a').forEach(link => {
+            link.addEventListener('click', function() {
+                sidebar.classList.remove('show-sidebar');
+                overlay.style.display = 'none';
+            });
+        });
+    }
 </script>
 </body>
 </html>

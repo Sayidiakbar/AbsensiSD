@@ -68,18 +68,85 @@
             margin-left: 280px; 
             padding: 20px 40px 40px 20px; 
         }
+
+        /* Responsive adjustments */
+        .toggle-sidebar-btn {
+            display: none;
+            background: none;
+            border: none;
+            color: white;
+            font-size: 20px;
+            margin-right: 15px;
+            cursor: pointer;
+            outline: none !important;
+        }
+        .toggle-sidebar-btn:hover {
+            color: #e2e8f0;
+        }
+        
+        .sidebar-overlay {
+            display: none;
+            position: fixed;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background: rgba(0, 0, 0, 0.4);
+            z-index: 998;
+            backdrop-filter: blur(2px);
+            transition: opacity 0.3s ease;
+        }
+
+        @media (max-width: 768px) {
+            .toggle-sidebar-btn {
+                display: inline-block;
+            }
+            .sidebar {
+                transform: translateX(-100%);
+                z-index: 999;
+                box-shadow: 4px 0 15px rgba(0,0,0,0.15);
+                transition: transform 0.3s cubic-bezier(0.32, 0.72, 0, 1);
+            }
+            .sidebar.show-sidebar {
+                transform: translateX(0);
+            }
+            .content {
+                margin-left: 0 !important;
+                padding: 15px !important;
+            }
+            .headbar {
+                padding: 0 15px;
+            }
+            .headbar .brand {
+                font-size: 18px;
+            }
+            .headbar div span {
+                display: none; /* Hide greeting on mobile */
+            }
+            
+            /* Auto responsive tables */
+            table {
+                display: block;
+                width: 100%;
+                overflow-x: auto;
+                -webkit-overflow-scrolling: touch;
+            }
+        }
     </style>
 </head>
 <body>
 
 <!-- Headbar -->
 <div class="headbar">
-  <div class="brand"><i class="fas fa-school mr-2"></i> Absensi SD</div>
+  <div class="brand">
+    <button class="toggle-sidebar-btn" id="toggleSidebarBtn"><i class="fas fa-bars"></i></button>
+    <i class="fas fa-school mr-2"></i> Absensi SD
+  </div>
   <div>
     <span class="mr-3 font-weight-bold"><i class="fas fa-user-circle mr-1"></i> Halo, <?= $this->session->userdata('name') ?? 'Admin'; ?></span>
     <a href="<?= site_url('auth/logout'); ?>" class="btn btn-light btn-sm text-primary font-weight-bold shadow-sm" style="border-radius: 30px;"><i class="fas fa-sign-out-alt mr-1"></i> Logout</a>
   </div>
 </div>
+
+<!-- Backdrop Overlay -->
+<div class="sidebar-overlay" id="sidebarOverlay"></div>
 
 <?php 
 $segment = $this->uri->segment(2); 
