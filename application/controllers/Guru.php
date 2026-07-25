@@ -384,8 +384,15 @@ class Guru extends CI_Controller {
     {
         $id_guru = $this->session->userdata('user_id');
         
+        $no_telp = $this->input->post('no_telp');
+        if (!empty($no_telp) && !is_numeric($no_telp)) {
+            $this->session->set_flashdata('error', 'Nomor Telephone harus berupa angka');
+            redirect('guru/profil');
+        }
+
         $update_data = [
             'name' => $this->input->post('name'),
+            'no_telp' => $no_telp,
             'email' => $this->input->post('email')
         ];
 
